@@ -1,0 +1,11 @@
+{
+  "name": "menu-app",
+  "version": "1.0.0",
+  "description": "ระบบบันทึกเมนูอาหาร: SPA ด้วย HTML, Bootstrap, JavaScript และ JSON-Server",
+  "scripts": {
+    "start": "json-server --watch db.json --port 3000"
+  },
+  "devDependencies": {
+    "json-server": "0.17.4"
+  }
+}

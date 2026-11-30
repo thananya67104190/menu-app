@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกเมนูอาหาร</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --chili: #D9412B;
+            --chili-dark: #B5321F;
+            --mango: #FF8A3D;
+            --basil: #2F7D4A;
+            --ink: #2B2622;
+            --muted: #6F655D;
+            --page: #FFF4EA;
+            --line: #F0DFCF;
+        }
+
+        body {
+            background: var(--page);
+            color: var(--ink);
+            font-family: 'IBM Plex Sans Thai', system-ui, sans-serif;
+        }
+
+        /* ส่วนหัว: เก็บโทนส้มจากงานเดิมไว้ */
+        .masthead {
+            background: linear-gradient(120deg, var(--chili), var(--mango));
+            color: #fff;
+            padding: 2.5rem 0 4.5rem;
+        }
+
+        .masthead h1 {
+            font-family: 'Mitr', sans-serif;
+            font-weight: 600;
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            margin: 0;
+        }
+
+        .masthead p {
+            margin: .25rem 0 0;
+            opacity: .9;
+        }
+
+        .panel {
+            background: #fff;
+            border-radius: 16px;
+            margin-top: -3rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(181, 50, 31, .12);
+        }
+
+        /* ปุ่มเลือกหมวดหมู่ */
+        .chip {
+            border: 1.5px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 999px;
+            padding: .4rem 1rem;
+            font-weight: 500;
+        }
+
+        .chip:hover {
+            border-color: var(--mango);
+        }
+
+        .chip[aria-pressed="true"] {
+            background: var(--ink);
+            border-color: var(--ink);
+            color: #fff;
+        }
+
+        .btn-chili {
+            background: var(--chili);
+            border-color: var(--chili);
+            color: #fff;
+        }
+
+        .btn-chili:hover,
+        .btn-chili:focus-visible {
+            background: var(--chili-dark);
+            border-color: var(--chili-dark);
+            color: #fff;
+        }
+
+        .table thead th {
+            font-weight: 600;
+            color: var(--muted);
+            border-bottom: 2px solid var(--line);
+            white-space: nowrap;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+
+        .menu-name {
+            font-weight: 600;
+        }
+
+        .price {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* ปุ่มสถานะ กดเพื่อสลับ มีขาย/หมด */
+        .status {
+            border: none;
+            border-radius: 999px;
+            padding: .25rem .75rem;
+            font-size: .875rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .status.on {
+            background: #E3F2E8;
+            color: var(--basil);
+        }
+
+        .status.off {
+            background: #EFEAE6;
+            color: var(--muted);
+            text-decoration: line-through;
+        }
+
+        .count {
+            color: var(--muted);
+            font-size: .9rem;
+        }
+
+        .message-row td {
+            text-align: center;
+            color: var(--muted);
+            padding: 2.5rem 1rem;
+        }
+
+        .message-row.error td {
+            color: var(--chili-dark);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="masthead">
+        <div class="container">
+            <h1>ระบบบันทึกเมนูอาหาร</h1>
+            <p>เพิ่ม แก้ไข และอัปเดตสถานะเมนูของร้านในหน้าเดียว</p>
+        </div>
+    </header>
+
+    <main class="container mb-5">
+        <section class="panel">
+            <!-- แถบเครื่องมือ: ค้นหา เรียงลำดับ เพิ่มเมนู -->
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-12 col-md-5">
+                    <label for="search" class="form-label">ค้นหาเมนู</label>
+                    <input type="search" id="search" class="form-control" placeholder="ชื่อเมนูหรือส่วนผสม เช่น กะเพรา">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="sort" class="form-label">เรียงตาม</label>
+                    <select id="sort" class="form-select">
+                        <option value="default">รหัสเมนู</option>
+                        <option value="price-asc">ราคาต่ำไปสูง</option>
+                        <option value="price-desc">ราคาสูงไปต่ำ</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 d-flex gap-2 justify-content-md-end">
+                    <button type="button" id="reset-btn" class="btn btn-outline-secondary">รีเซ็ต</button>
+                    <button type="button" id="add-btn" class="btn btn-chili flex-grow-1 flex-md-grow-0">เพิ่มเมนู</button>
+                </div>
+            </div>
+
+            <div id="category-chips" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="กรองตามหมวดหมู่"></div>
+
+            <p id="count" class="count mb-2" aria-live="polite"></p>
+
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="d-none d-md-table-cell">รหัส</th>
+                            <th>ชื่อเมนู</th>
+                            <th class="d-none d-sm-table-cell">หมวดหมู่</th>
+                            <th class="text-end">ราคา</th>
+                            <th class="d-none d-lg-table-cell">คำอธิบาย</th>
+                            <th>สถานะ</th>
+                            <th class="text-end">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="menu-table-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- ฟอร์มเพิ่ม/แก้ไขเมนู -->
+    <div class="modal fade" id="menu-modal" tabindex="-1" aria-labelledby="modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="menu-form" class="modal-content" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modal-title">เพิ่มเมนู</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="f-name" class="form-label">ชื่อเมนู</label>
+                        <input id="f-name" class="form-control" required maxlength="80">
+                        <div class="invalid-feedback">กรุณาใส่ชื่อเมนู</div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label for="f-category" class="form-label">หมวดหมู่</label>
+                            <select id="f-category" class="form-select" required></select>
+                        </div>
+                        <div class="col-5">
+                            <label for="f-price" class="form-label">ราคา (บาท)</label>
+                            <input id="f-price" type="number" class="form-control" required min="0" step="1">
+                            <div class="invalid-feedback">ใส่ราคาตั้งแต่ 0 ขึ้นไป</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="f-description" class="form-label">คำอธิบาย</label>
+                        <textarea id="f-description" class="form-control" rows="2" maxlength="200" placeholder="ส่วนผสมหรือรสชาติ"></textarea>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input id="f-available" class="form-check-input" type="checkbox" role="switch" checked>
+                        <label for="f-available" class="form-check-label">มีขายอยู่ตอนนี้</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" id="save-btn" class="btn btn-chili">บันทึกเมนู</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- กล่องแจ้งเตือนมุมจอ -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true">
+            <div class="d-flex">
+                <div id="toast-text" class="toast-body"></div>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="ปิด"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.7.7/dist/axios.min.js"></script>
+    <script>
+        // ===== ตั้งค่า =====
+        // รันในเครื่อง: http://localhost:3000/menu
+        // เดโมบน GitHub Pages: https://my-json-server.typicode.com/<username>/<repo>/menu
+        const API_URL = 'http://localhost:3000/menu';
+        const CATEGORIES = ['อาหารจานเดียว', 'ของหวาน', 'เครื่องดื่ม'];
+
+        // ===== สถานะของหน้า =====
+        let allMenus = [];          // ข้อมูลทั้งหมดจาก API (ดึงครั้งเดียว แล้วกรองในเครื่อง)
+        let currentCategory = 'all';
+        let editingId = null;       // null = เพิ่มใหม่, มีค่า = กำลังแก้ไข
+
+        const els = {
+            tbody: document.getElementById('menu-table-body'),
+            search: document.getElementById('search'),
+            sort: document.getElementById('sort'),
+            chips: document.getElementById('category-chips'),
+            count: document.getElementById('count'),
+            form: document.getElementById('menu-form'),
+            modalTitle: document.getElementById('modal-title'),
+            fName: document.getElementById('f-name'),
+            fCategory: document.getElementById('f-category'),
+            fPrice: document.getElementById('f-price'),
+            fDescription: document.getElementById('f-description'),
+            fAvailable: document.getElementById('f-available'),
+            saveBtn: document.getElementById('save-btn'),
+            toastText: document.getElementById('toast-text'),
+        };
+        const modal = new bootstrap.Modal(document.getElementById('menu-modal'));
+        const toastEl = document.getElementById('toast');
+        const toast = new bootstrap.Toast(toastEl, { delay: 2500 });
+
+        // ===== โหลดข้อมูล =====
+        async function loadMenus() {
+            showMessage('กำลังโหลดเมนู…');
+            els.count.textContent = '';
+            try {
+                const res = await axios.get(API_URL);
+                allMenus = res.data; // json-server ส่ง array กลับมาตรง ๆ (ไม่ใช่ res.data.menu)
+                applyFilters();
+            } catch (err) {
+                console.error('โหลดเมนูไม่สำเร็จ:', err);
+                showMessage('ดึงข้อมูลเมนูไม่ได้ ตรวจว่ารัน json-server แล้ว (คำสั่ง npm start) แล้วกดรีเซ็ต', true);
+            }
+        }
+
+        // ===== กรอง ค้นหา เรียงลำดับ =====
+        function applyFilters() {
+            const q = els.search.value.trim().toLowerCase();
+
+            let list = allMenus.filter(m => currentCategory === 'all' || m.category === currentCategory);
+
+            if (q) {
+                list = list.filter(m =>
+                    m.name.toLowerCase().includes(q) ||
+                    (m.description || '').toLowerCase().includes(q)
+                );
+            }
+
+            if (els.sort.value === 'price-asc') list.sort((a, b) => a.price - b.price);
+            if (els.sort.value === 'price-desc') list.sort((a, b) => b.price - a.price);
+
+            renderTable(list);
+            els.count.textContent = `แสดง ${list.length} จาก ${allMenus.length} เมนู`;
+        }
+
+        // ===== แสดงผลตาราง =====
+        function renderTable(list) {
+            if (list.length === 0) {
+                showMessage(allMenus.length === 0
+                    ? 'ยังไม่มีเมนู กด "เพิ่มเมนู" เพื่อเริ่ม'
+                    : 'ไม่พบเมนูที่ตรงกับการค้นหา ลองคำอื่นหรือกดรีเซ็ต');
+                return;
+            }
+
+            els.tbody.replaceChildren(...list.map(createRow));
+        }
+
+        function createRow(menu) {
+            const tr = document.createElement('tr');
+
+            // ใช้ textContent แทน innerHTML เพื่อกัน XSS
+            tr.append(
+                cell(menu.id, 'd-none d-md-table-cell text-secondary'),
+                cell(menu.name, 'menu-name'),
+                cell(menu.category, 'd-none d-sm-table-cell'),
+                cell(`${Number(menu.price).toLocaleString('th-TH')} บาท`, 'price'),
+                cell(menu.description || '-', 'd-none d-lg-table-cell text-secondary')
+            );
+
+            const statusTd = document.createElement('td');
+            const statusBtn = document.createElement('button');
+            statusBtn.type = 'button';
+            statusBtn.className = `status ${menu.available ? 'on' : 'off'}`;
+            statusBtn.textContent = menu.available ? 'มีขาย' : 'หมด';
+            statusBtn.title = 'กดเพื่อสลับสถานะ';
+            statusBtn.setAttribute('aria-label', `${menu.name}: ${statusBtn.textContent} กดเพื่อสลับสถานะ`);
+            statusBtn.addEventListener('click', () => toggleAvailable(menu));
+            statusTd.append(statusBtn);
+
+            const actionTd = document.createElement('td');
+            actionTd.className = 'text-end text-nowrap';
+            const editBtn = button('แก้ไข', 'btn btn-sm btn-outline-secondary me-1', () => openForm(menu));
+            const deleteBtn = button('ลบ', 'btn btn-sm btn-outline-danger', () => deleteMenu(menu));
+            actionTd.append(editBtn, deleteBtn);
+
+            tr.append(statusTd, actionTd);
+            return tr;
+        }
+
+        function cell(text, className) {
+            const td = document.createElement('td');
+            td.textContent = text;
+            if (className) td.className = className;
+            return td;
+        }
+
+        function button(text, className, onClick) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = className;
+            btn.textContent = text;
+            btn.addEventListener('click', onClick);
+            return btn;
+        }
+
+        function showMessage(text, isError = false) {
+            const tr = document.createElement('tr');
+            tr.className = `message-row${isError ? ' error' : ''}`;
+            const td = document.createElement('td');
+            td.colSpan = 7;
+            td.textContent = text;
+            tr.append(td);
+            els.tbody.replaceChildren(tr);
+        }
+
+        // ===== ปุ่มหมวดหมู่ =====
+        function renderChips() {
+            const options = [['all', 'ทั้งหมด'], ...CATEGORIES.map(c => [c, c])];
+            els.chips.replaceChildren(...options.map(([value, label]) => {
+                const btn = button(label, 'chip', () => {
+                    currentCategory = value;
+                    renderChips();
+                    applyFilters();
+                });
+                btn.setAttribute('aria-pressed', String(value === currentCategory));
+                return btn;
+            }));
+        }
+
+        // ===== เพิ่ม / แก้ไข =====
+        function openForm(menu = null) {
+            editingId = menu ? menu.id : null;
+            els.modalTitle.textContent = menu ? 'แก้ไขเมนู' : 'เพิ่มเมนู';
+            els.fName.value = menu ? menu.name : '';
+            els.fCategory.value = menu ? menu.category : CATEGORIES[0];
+            els.fPrice.value = menu ? menu.price : '';
+            els.fDescription.value = menu ? (menu.description || '') : '';
+            els.fAvailable.checked = menu ? menu.available : true;
+            els.form.classList.remove('was-validated');
+            modal.show();
+        }
+
+        async function saveMenu(e) {
+            e.preventDefault();
+            if (!els.form.checkValidity()) {
+                els.form.classList.add('was-validated');
+                return;
+            }
+
+            const data = {
+                name: els.fName.value.trim(),
+                category: els.fCategory.value,
+                price: Number(els.fPrice.value),
+                description: els.fDescription.value.trim(),
+                available: els.fAvailable.checked,
+            };
+
+            els.saveBtn.disabled = true;
+            try {
+                if (editingId !== null) {
+                    const res = await axios.put(`${API_URL}/${editingId}`, data);
+                    allMenus = allMenus.map(m => (m.id === editingId ? { ...data, ...res.data, id: editingId } : m));
+                    notify(`บันทึก "${data.name}" แล้ว`);
+                } else {
+                    const res = await axios.post(API_URL, data);
+                    allMenus.push({ ...data, ...res.data });
+                    notify(`เพิ่ม "${data.name}" แล้ว`);
+                }
+                modal.hide();
+                applyFilters();
+            } catch (err) {
+                console.error('บันทึกไม่สำเร็จ:', err);
+                notify('บันทึกเมนูไม่สำเร็จ ตรวจการเชื่อมต่อ json-server', true);
+            } finally {
+                els.saveBtn.disabled = false;
+            }
+        }
+
+        // ===== สลับสถานะ =====
+        async function toggleAvailable(menu) {
+            try {
+                await axios.patch(`${API_URL}/${menu.id}`, { available: !menu.available });
+                menu.available = !menu.available;
+                applyFilters();
+                notify(`"${menu.name}" ${menu.available ? 'มีขายแล้ว' : 'หมดแล้ว'}`);
+            } catch (err) {
+                console.error('อัปเดตสถานะไม่สำเร็จ:', err);
+                notify('อัปเดตสถานะไม่สำเร็จ', true);
+            }
+        }
+
+        // ===== ลบ =====
+        async function deleteMenu(menu) {
+            if (!confirm(`ลบเมนู "${menu.name}" ใช่ไหม?`)) return;
+            try {
+                await axios.delete(`${API_URL}/${menu.id}`);
+                allMenus = allMenus.filter(m => m.id !== menu.id);
+                applyFilters();
+                notify(`ลบ "${menu.name}" แล้ว`);
+            } catch (err) {
+                console.error('ลบไม่สำเร็จ:', err);
+                notify('ลบเมนูไม่สำเร็จ', true);
+            }
+        }
+
+        // ===== รีเซ็ต: ล้างการค้นหาและโหลดข้อมูลใหม่ =====
+        function resetFilters() {
+            currentCategory = 'all';
+            els.search.value = '';
+            els.sort.value = 'default';
+            renderChips();
+            loadMenus();
+        }
+
+        function notify(text, isError = false) {
+            els.toastText.textContent = text;
+            toastEl.className = `toast align-items-center border-0 text-white ${isError ? 'bg-danger' : 'bg-dark'}`;
+            toast.show();
+        }
+
+        // ===== เริ่มทำงาน =====
+        els.fCategory.replaceChildren(...CATEGORIES.map(c => new Option(c, c)));
+        els.search.addEventListener('input', applyFilters);
+        els.sort.addEventListener('change', applyFilters);
+        els.form.addEventListener('submit', saveMenu);
+        document.getElementById('add-btn').addEventListener('click', () => openForm());
+        document.getElementById('reset-btn').addEventListener('click', resetFilters);
+
+        renderChips();
+        loadMenus(); // โหลดข้อมูลทันทีเมื่อเปิดหน้า
+    </script>
+</body>
+
+</html>
