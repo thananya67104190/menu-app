@@ -4,7 +4,7 @@
 
 พัฒนาต่อยอดจากงานในรายวิชาการเขียนโปรแกรมเว็บ
 
-**ลองใช้งาน:** [ลิงก์เดโม](https://<username>.github.io/<repo>/)
+**ลองใช้งาน:**[ลิงก์เดโม](https://thananya67104190.github.io/menu-app/)
 
 ![ภาพหน้าจอ](screenshot.png)
 
@@ -32,8 +32,8 @@
 ต้องมี [Node.js](https://nodejs.org/) ก่อน
 
 ```bash
-git clone https://github.com/<username>/<repo>.git
-cd <repo>
+git clone https://github.com/thananya67104190/menu-app.git
+cd menu-app
 npm install
 npm start
 ```

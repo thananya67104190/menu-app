@@ -14,7 +14,7 @@
       "category": "อาหารจานเดียว",
       "price": 50,
       "description": "ไก่ต้มนุ่ม ข้าวมันหอมขิง น้ำจิ้มเต้าเจี้ยว",
-      "available": true
+      "available": false
     },
     {
       "id": 3,
@@ -30,7 +30,7 @@
       "category": "อาหารจานเดียว",
       "price": 40,
       "description": "ไข่เจียวฟูกรอบ ราดซอสพริกศรีราชา",
-      "available": true
+      "available": false
     },
     {
       "id": 5,
@@ -70,7 +70,7 @@
       "category": "เครื่องดื่ม",
       "price": 45,
       "description": "มะพร้าวน้ำหอมปั่นเนื้อมะพร้าวอ่อน",
-      "available": true
+      "available": false
     },
     {
       "id": 10,
